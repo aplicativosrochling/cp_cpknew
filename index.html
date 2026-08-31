@@ -25,6 +25,58 @@ if (_preSelectedPlantId) {
 }
 
 // ============================================================
+// GRAVAÇÃO SEGURA NO LOCALSTORAGE (evita QuotaExceededError)
+// ============================================================
+// O localStorage tem limite de ~5-10MB por domínio. Quando o cache de
+// estudos (que pode conter imagens/base64 e histórico grande) ultrapassa
+// esse limite, setItem() lança QuotaExceededError e quebra a sincronização.
+// Esta função tenta gravar; se falhar por cota, reduz o payload
+// progressivamente (mantendo só os estudos mais recentes) até caber, e
+// nunca deixa o erro propagar e travar o app.
+function safeSetLocalStudies(arr) {
+  try {
+    localStorage.setItem('spc_studies', JSON.stringify(arr || []));
+    return true;
+  } catch (e) {
+    if (!(e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014))) {
+      console.warn('[Storage] Erro inesperado ao gravar spc_studies:', e);
+      return false;
+    }
+    console.warn('[Storage] Cota do localStorage excedida. Reduzindo cache local…');
+    // Tenta limpar outras chaves antigas de supabase/auth que possam estar
+    // ocupando espaço à toa antes de cortar dados de estudos.
+    try {
+      Object.keys(localStorage).forEach(function(k) {
+        if (/^sb-/.test(k) || (k.indexOf('supabase') !== -1 && k !== 'spc_studies')) {
+          localStorage.removeItem(k);
+        }
+      });
+      localStorage.setItem('spc_studies', JSON.stringify(arr || []));
+      return true;
+    } catch (e2) {}
+    // Ainda não coube: mantém só os N estudos mais recentes, reduzindo
+    // pela metade sucessivamente até caber ou sobrar muito pouco.
+    var list = (arr || []).slice().sort(function(a, b) {
+      return new Date(b.savedAt || 0) - new Date(a.savedAt || 0);
+    });
+    var n = list.length;
+    while (n > 5) {
+      n = Math.max(5, Math.floor(n / 2));
+      try {
+        localStorage.setItem('spc_studies', JSON.stringify(list.slice(0, n)));
+        console.warn('[Storage] Cache local reduzido para ' + n + ' estudo(s) mais recentes (Supabase continua com todos).');
+        return true;
+      } catch (e3) { /* tenta um corte ainda menor */ }
+    }
+    // Nada coube: desiste do cache local sem quebrar o app (Supabase
+    // continua sendo a fonte real dos dados).
+    try { localStorage.removeItem('spc_studies'); } catch (e4) {}
+    console.warn('[Storage] Não foi possível manter cache local de estudos; usando apenas o Supabase.');
+    return false;
+  }
+}
+
+// ============================================================
 // ESTADO GLOBAL
 // ============================================================
 let _supabaseClient = null;
@@ -3773,7 +3825,7 @@ function deleteFromFilterModal(id, filter, label) {
   if (!confirm('Excluir este estudo? Esta ação não pode ser desfeita.')) return;
   var finish = function() {
     var local = JSON.parse(localStorage.getItem('spc_studies') || '[]');
-    localStorage.setItem('spc_studies', JSON.stringify(local.filter(function(s) { return s.id !== id; })));
+    safeSetLocalStudies(local.filter(function(s) { return s.id !== id; }));
     STUDIES = STUDIES.filter(function(s) { return s.id !== id; });
     toast('Estudo excluído', 'warn');
     try { renderDashboard(); } catch (e) {}
@@ -6716,7 +6768,7 @@ function saveStudy() {
       var idx = local.findIndex(function(s) { return s.id === study.id; });
       if (idx >= 0) local[idx] = study;
       else local.push(study);
-      localStorage.setItem('spc_studies', JSON.stringify(local));
+      safeSetLocalStudies(local);
 
       toast('Estudo "' + (fd.pname || 'Sem nome') + '" salvo no Supabase!', 'ok');
 
@@ -6793,7 +6845,7 @@ function saveStudyAsNew() {
 
       var local = JSON.parse(localStorage.getItem('spc_studies') || '[]');
       local.push(study);
-      localStorage.setItem('spc_studies', JSON.stringify(local));
+      safeSetLocalStudies(local);
 
       var badge = document.getElementById('editingStudyBadge');
       if (badge) {
@@ -6835,7 +6887,7 @@ async function forceFBSync() {
     STUDIES = serverStudies.sort(function(a, b) {
       return new Date(b.savedAt || 0) - new Date(a.savedAt || 0);
     });
-    localStorage.setItem('spc_studies', JSON.stringify(STUDIES));
+    safeSetLocalStudies(STUDIES);
 
     toast('Supabase: ' + STUDIES.length + ' estudo(s) carregado(s) do servidor', 'ok');
 
@@ -6934,7 +6986,7 @@ function deleteCurrentStudy() {
   window.FB.deleteStudy(delId)
     .then(function() {
       var local = JSON.parse(localStorage.getItem('spc_studies') || '[]');
-      localStorage.setItem('spc_studies', JSON.stringify(local.filter(function(s) { return s.id !== delId; })));
+      safeSetLocalStudies(local.filter(function(s) { return s.id !== delId; }));
       STUDIES = STUDIES.filter(function(s) { return s.id !== delId; });
       if (String(editingStudyId) === String(delId)) editingStudyId = null;
       currentStudyId = null;
@@ -7167,7 +7219,7 @@ function deleteStudyById(id) {
   window.FB.deleteStudy(id)
     .then(function() {
       var local = JSON.parse(localStorage.getItem('spc_studies') || '[]');
-      localStorage.setItem('spc_studies', JSON.stringify(local.filter(function(s) { return String(s.id) !== String(id); })));
+      safeSetLocalStudies(local.filter(function(s) { return String(s.id) !== String(id); }));
       STUDIES = STUDIES.filter(function(s) { return String(s.id) !== String(id); });
       if (String(editingStudyId) === String(id)) editingStudyId = null;
       renderStudiesList();
@@ -7184,7 +7236,7 @@ window._fbInit = async function _fbInit() {
   try {
     var srv = await window.FB.getAll();
     STUDIES = srv.sort(function(a, b) { return new Date(b.savedAt || 0) - new Date(a.savedAt || 0); });
-    localStorage.setItem('spc_studies', JSON.stringify(STUDIES));
+    safeSetLocalStudies(STUDIES);
     if (syncEl) { syncEl.textContent = '● online · ' + STUDIES.length + ' estudo(s)';
       syncEl.style.color = 'var(--ok)'; }
     if (document.getElementById('page-dashboard').classList.contains('active')) renderDashboard();
@@ -7213,7 +7265,7 @@ window._fbInit = async function _fbInit() {
   try {
     window.FB.listen(function(arr) {
       STUDIES = arr.sort(function(a, b) { return new Date(b.savedAt || 0) - new Date(a.savedAt || 0); });
-      localStorage.setItem('spc_studies', JSON.stringify(STUDIES));
+      safeSetLocalStudies(STUDIES);
       var el = document.getElementById('dashSyncState');
       if (el) { el.textContent = '● online · ' + STUDIES.length + ' estudo(s) sincronizado(s)';
         el.style.color = 'var(--ok)'; }
