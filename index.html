@@ -5098,8 +5098,8 @@ function updateBanner(st) {
 
   if (cls === 'ok') {
     icon.textContent = '✅';
-    title.textContent = 'Processo Capaz — Excelente';
-    desc.textContent = 'Cpk=' + fIdx(st.Cpk) + ' ≥ 1.67 — processo centrado e variabilidade controlada. ' + (st.oos === 0 ? 'Nenhuma peça fora de especificação.' : st.oos + ' peça(s) fora de especificação.');
+    title.textContent = idxObs(st) ? 'Capabilidade Cp/Cpk Atendida — Excelente' : 'Processo Capaz — Excelente';
+    desc.textContent = 'Cpk=' + fIdx(st.Cpk) + ' ≥ 1.67. ' + (st.oos === 0 ? 'Nenhuma peça fora de especificação.' : st.oos + ' peça(s) fora de especificação.');
   } else if (cls === 'warn') {
     icon.textContent = '⚠️';
     title.textContent = 'Processo Aceitável — Monitoramento Necessário';
@@ -5109,6 +5109,8 @@ function updateBanner(st) {
     title.textContent = 'Processo Não Capaz — Ação Corretiva Imediata';
     desc.textContent = 'Cpk=' + fIdx(st.Cpk) + ' < 1.33 — processo não atende os requisitos de capabilidade. ' + (st.oos > 0 ? st.oos + ' peça(s) fora de especificação! ' : '') + 'Revisar processo imediatamente.';
   }
+
+  if (idxObs(st)) desc.textContent += ' ' + idxObs(st);
 
   var stabC = st.stable ? 'var(--ok)' : 'var(--fail)';
   var normC = st.normOK ? 'var(--ok)' : 'var(--warn)';
@@ -7645,6 +7647,11 @@ async function buildPDF(pd) {
   doc.setFont('helvetica', 'bold');
   doc.text(statusText, M + 6, y + 6);
   y += 13;
+  if (idxObs(st)) {
+    doc.setTextColor(70, 78, 110); doc.setFontSize(7); doc.setFont('helvetica', 'normal');
+    doc.text(idxObs(st).replace('≥', '>='), M + 2, y - 1);
+    y += 3;
+  }
 
   var cH = 50,
     cW = (W - M * 2 - 4) / 3;
@@ -11326,6 +11333,7 @@ window.clearBrandingLogo = function() {
   body.noi-ppk [data-idx~="ppk"],body.noi-ppk #kPpk{display:none !important}
   body.noi-any #kpiStrip{display:flex !important}
   body.noi-any #kpiStrip>.kpi{flex:1}
+  body.print-cliente .stats-wrap,body.print-cliente #banMetrics,body.print-cliente .chart-pills{display:none !important}
   #idxDlg{display:none !important}
 }
 </style>
@@ -11336,6 +11344,7 @@ window.clearBrandingLogo = function() {
     <label><input type="checkbox" value="cpk"> Cpk (capabilidade real)</label>
     <label><input type="checkbox" value="pp"> Pp (performance potencial)</label>
     <label><input type="checkbox" value="ppk"> Ppk (performance real)</label>
+    <label style="border-top:1px solid #dde3f3;margin-top:6px;padding-top:12px"><input type="checkbox" id="idxCliente"> Versão para o cliente (resumida)</label>
     <div class="acts"><button value="cancel">Cancelar</button><button value="ok">Continuar</button></div>
   </form>
 </dialog>
@@ -11343,6 +11352,13 @@ window.clearBrandingLogo = function() {
 /* Escolha dos índices (Cp, Cpk, Pp, Ppk) na impressão e no PDF */
 var IDX = {cp:true, cpk:true, pp:true, ppk:true};
 try { Object.assign(IDX, JSON.parse(localStorage.getItem('printIdx') || '{}')); } catch (e) {}
+function idxObs(st){
+  var o = [];
+  if (!st.stable) o.push('estabilidade estatística não confirmada');
+  if (!st.normOK) o.push('normalidade a verificar');
+  if (st.Ppk != null && st.Ppk < 1.33) o.push('desempenho global (Ppk) abaixo de 1,33');
+  return o.length ? 'Observação: ' + o.join('; ') + '. Processo em acompanhamento.' : '';
+}
 function idxOn(label){
   var k = {Cp:'cp',Cpk:'cpk',CpU:'cpk',CpL:'cpk',Pp:'pp',Ppk:'ppk'}[label];
   return !k || IDX[k];
@@ -11361,7 +11377,9 @@ _idxApply();
   var original = window[name];
   window[name] = function(){
     var args = arguments, dlg = document.getElementById('idxDlg');
-    var boxes = dlg.querySelectorAll('input');
+    var boxes = dlg.querySelectorAll('input[value=cp],input[value=cpk],input[value=pp],input[value=ppk]');
+    var cli = document.getElementById('idxCliente');
+    cli.checked = document.body.classList.contains('print-cliente');
     boxes.forEach(function(b){ b.checked = IDX[b.value]; });
     dlg.querySelector('form').onsubmit = function(ev){
       ev.preventDefault();
@@ -11371,6 +11389,7 @@ _idxApply();
       boxes.forEach(function(b){ IDX[b.value] = b.checked; });
       try { localStorage.setItem('printIdx', JSON.stringify(IDX)); } catch (e) {}
       _idxApply();
+      document.body.classList.toggle('print-cliente', cli.checked);
       original.apply(window, args);
     };
     dlg.showModal();
