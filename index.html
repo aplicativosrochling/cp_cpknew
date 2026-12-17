@@ -2745,6 +2745,13 @@ body {
                 <option value="lsl-only">Unilateral Inferior</option>
               </select>
             </div>
+            <div class="field" style="grid-column:1/-1">
+              <div class="lbl">Fase do estudo (critério)</div>
+              <select id="iFase" onchange="onSpecChange()">
+                <option value="prod">Processo / produção (Cpk ≥ 1,33)</option>
+                <option value="dev">Desenvolvimento / PPAP (Ppk ≥ 1,67)</option>
+              </select>
+            </div>
           </div>
           <div id="tolInfo" style="margin-top:10px;padding:7px 10px;background:var(--s1);border-radius:var(--r);border:1px solid var(--s3);font-family:var(--mono);font-size:11px;color:var(--t1);display:none">
             <span style="color:var(--t2)">Tolerância:</span> <span id="tolVal" style="color:var(--blue)">—</span>
@@ -5001,13 +5008,13 @@ function updateGauge(cpk) {
 /* ============================================================
    UI UPDATES
    ============================================================ */
-var capCls = function(v) { return v == null ? '' : v >= 1.67 ? 'ok' : v >= 1.33 ? 'warn' : 'fail'; };
+var capCls = function(v) { return v == null ? '' : v >= metaFase() ? 'ok' : v >= 1.33 ? 'warn' : 'fail'; };
 
 function mkBadge(txt, cls) { return '<span class="badge badge-' + (cls || 'dim') + '">' + txt + '</span>'; }
 
 function capBadge(v) {
   if (v == null) return mkBadge('—', 'dim');
-  return v >= 1.67 ? mkBadge('Excelente', 'ok') : v >= 1.33 ? mkBadge('Aceitável', 'warn') : mkBadge('Não Capaz', 'fail');
+  return v >= metaFase() ? mkBadge('Atende', 'ok') : v >= 1.33 ? mkBadge('Consultar cliente', 'warn') : mkBadge('Não atende', 'fail');
 }
 
 function updateStudyHeader() {
@@ -5088,7 +5095,8 @@ function updateKPIs(st) {
 
 function updateBanner(st) {
   var b = document.getElementById('banner');
-  var cls = capCls(st.Cpk);
+  var par = parecer(st);
+  var cls = par.cls;
   b.className = 'banner ' + (cls || '');
   document.getElementById('statusDot').className = 'study-status-dot ' + (cls || '');
   var icon = document.getElementById('banIcon');
@@ -5110,7 +5118,9 @@ function updateBanner(st) {
     desc.textContent = 'Cpk=' + fIdx(st.Cpk) + ' < 1.33 — processo não atende os requisitos de capabilidade. ' + (st.oos > 0 ? st.oos + ' peça(s) fora de especificação! ' : '') + 'Revisar processo imediatamente.';
   }
 
-  if (idxObs(st)) desc.textContent += ' ' + idxObs(st);
+  icon.textContent = cls === 'ok' ? '✅' : cls === 'warn' ? '⚠️' : '❌';
+  title.textContent = par.titulo;
+  desc.textContent = par.texto + (idxObs(st) ? ' ' + idxObs(st) : '');
 
   var stabC = st.stable ? 'var(--ok)' : 'var(--fail)';
   var normC = st.normOK ? 'var(--ok)' : 'var(--warn)';
@@ -6109,7 +6119,7 @@ function printCEPChart(){
   var _fv=function(v){return(v!=null&&!isNaN(v))?Number(v).toFixed(3):'—';};
   var _fc=function(v){
     if(v==null||isNaN(v))return'#5a6280';
-    return v>=1.67?'#059669':v>=1.33?'#d97706':v>=1.00?'#f59e0b':'#dc2626';
+    return v>=metaFase()?'#059669':v>=1.33?'#d97706':'#dc2626';
   };
   function _setEl(id,txt,col){var e=document.getElementById(id);if(e){e.textContent=txt;if(col)e.style.color=col;}}
   if(_st){
@@ -6711,6 +6721,7 @@ function collectFormData() {
     lsl: S.lsl,
     usl: S.usl,
     target: S.target,
+    fase: faseAtual(),
     specType: S.specType,
     data: S.data.slice(),
     dec: DEC
@@ -6961,6 +6972,7 @@ async function loadStudyToEditor(id) {
   document.getElementById('iUSL').value = study.usl ?? '';
   document.getElementById('iTarget').value = study.target ?? '';
   document.getElementById('iSpecType').value = study.specType || 'bilateral';
+  document.getElementById('iFase').value = study.fase || 'prod';
   S.lsl = study.lsl;
   S.usl = study.usl;
   S.target = study.target;
@@ -7516,7 +7528,7 @@ async function buildPDF(pd) {
   var fv = function(v, d) { return v == null || isNaN(v) ? '—' : Number(v).toFixed(d != null ? d : pd.dec); };
   var fi = function(v) { return fv(v, 3); };
   var now = new Date().toLocaleDateString('pt-BR');
-  var capC = function(v) { return v == null ? [150, 153, 184] : v >= 1.67 ? [5, 150, 105] : v >= 1.33 ? [217, 119, 6] : [220, 38, 38]; };
+  var capC = function(v) { return v == null ? [150, 153, 184] : v >= metaFase() ? [5, 150, 105] : v >= 1.33 ? [217, 119, 6] : [220, 38, 38]; };
 
   doc.setFillColor(252, 252, 255);
   doc.rect(0, 0, W, H, 'F');
@@ -7633,7 +7645,12 @@ async function buildPDF(pd) {
     st.Cpk >= 1.33 ? '⚠  PROCESSO ACEITÁVEL — MONITORAR  (Cpk = ' + fi(st.Cpk) + ' ∈ [1.33, 1.67))' :
     '✖  PROCESSO NÃO CAPAZ — AÇÃO IMEDIATA  (Cpk = ' + fi(st.Cpk) + ' < 1.33)';
   if (!idxOn('Cpk')) statusText = statusText.replace(/\s*\(Cpk.*$/, '');
-  var sbg = st.Cpk == null ? [245, 246, 252] : st.Cpk >= 1.67 ? [237, 252, 242] : st.Cpk >= 1.33 ? [255, 250, 235] : [254, 240, 240];
+  var par = parecer(st);
+  if (st.Cpk != null) {
+    sc = par.cls === 'ok' ? [5, 150, 105] : par.cls === 'warn' ? [217, 119, 6] : [220, 38, 38];
+    statusText = par.titulo.toUpperCase() + (idxOn(par.nome) ? '  (' + par.nome + ' = ' + fi(par.v) + ', meta ' + String(par.meta).replace('.', ',') + ')' : '');
+  }
+  var sbg = st.Cpk == null ? [245, 246, 252] : par.cls === 'ok' ? [237, 252, 242] : par.cls === 'warn' ? [255, 250, 235] : [254, 240, 240];
   doc.setFillColor.apply(doc, sbg);
   doc.roundedRect(M, y, W - M * 2, 9, 1.5, 1.5, 'F');
   doc.setDrawColor.apply(doc, sc);
@@ -11352,6 +11369,19 @@ window.clearBrandingLogo = function() {
 /* Escolha dos índices (Cp, Cpk, Pp, Ppk) na impressão e no PDF */
 var IDX = {cp:true, cpk:true, pp:true, ppk:true};
 try { Object.assign(IDX, JSON.parse(localStorage.getItem('printIdx') || '{}')); } catch (e) {}
+function faseAtual(){ var e = document.getElementById('iFase'); return e ? e.value : 'prod'; }
+function metaFase(){ return faseAtual() === 'dev' ? 1.67 : 1.33; }
+/* AIAG PPAP 4ª ed. 2.2.11: > 1,67 atende; 1,33 a 1,67 consultar cliente; < 1,33 não atende */
+function parecer(st){
+  var dev = faseAtual() === 'dev', nome = dev ? 'Ppk' : 'Cpk', v = dev ? st.Ppk : st.Cpk, meta = metaFase();
+  var cls = v == null ? 'fail' : v >= meta ? 'ok' : v >= 1.33 ? 'warn' : 'fail';
+  var titulo = cls === 'ok' ? 'Atende o critério de capabilidade' : cls === 'warn' ? 'Pode ser aceitável: consultar o cliente' : 'Não atende o critério de capabilidade';
+  if (cls === 'ok' && !st.stable) { cls = 'warn'; titulo = 'Índice atende, estabilidade não confirmada'; }
+  var texto = (dev ? 'Desenvolvimento / PPAP' : 'Processo / produção') + ': meta ' + String(meta).replace('.', ',') + '.' +
+    (idxOn(nome) && v != null ? ' ' + nome + ' = ' + v.toFixed(2) + '.' : '') +
+    (st.oos === 0 ? ' Nenhuma peça fora de especificação.' : ' ' + st.oos + ' peça(s) fora de especificação.');
+  return {cls:cls, titulo:titulo, texto:texto, nome:nome, v:v, meta:meta};
+}
 function idxObs(st){
   var o = [];
   if (!st.stable) o.push('estabilidade estatística não confirmada');
