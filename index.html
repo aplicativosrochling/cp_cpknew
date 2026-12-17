@@ -3100,7 +3100,7 @@ body {
             <div class="chart-note" id="nQQ"></div>
           </div>
 
-          <div class="chart-card">
+          <div data-idx="cp cpk" class="chart-card">
             <div class="chart-hd"><div class="chart-title">Tendência de Cpk — Evolução por Janela</div><div class="chart-pills"><span class="cpill cpill-b">Cpk janela</span><span class="cpill cpill-r" style="background:rgba(220,38,38,0.1);color:#dc2626">Limite 1.33</span><span class="cpill cpill-g">Limite 1.67</span></div></div>
             <div class="chart-area" id="aCpkTrend"><canvas id="cCpkTrend"></canvas></div>
             <div class="chart-note" id="nCpkTrend"></div>
@@ -3168,22 +3168,22 @@ body {
             </div>
             <!-- Linha 2: Índices de Capabilidade -->
             <div style="width:100%;display:flex;gap:10px;flex-wrap:wrap;align-items:stretch">
-              <div style="flex:1;min-width:90px;padding:6px 10px;background:#fff;border:1px solid #d0d5e8;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:2px">
+              <div data-idx="cp" style="flex:1;min-width:90px;padding:6px 10px;background:#fff;border:1px solid #d0d5e8;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:2px">
                 <span style="font-size:7.5px;font-weight:700;color:#5a6280;text-transform:uppercase;letter-spacing:.5px">Cp</span>
                 <span id="cepPrintCp" style="font-size:16px;font-weight:800;color:#0f1623">—</span>
                 <span style="font-size:7px;color:#9099b8">Capabilidade Potencial</span>
               </div>
-              <div style="flex:1;min-width:90px;padding:6px 10px;background:#fff;border:2px solid #1565C0;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:2px">
+              <div data-idx="cpk" style="flex:1;min-width:90px;padding:6px 10px;background:#fff;border:2px solid #1565C0;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:2px">
                 <span style="font-size:7.5px;font-weight:700;color:#1565C0;text-transform:uppercase;letter-spacing:.5px">Cpk ★</span>
                 <span id="cepPrintCpk" style="font-size:18px;font-weight:800">—</span>
                 <span style="font-size:7px;color:#9099b8">Capabilidade Real</span>
               </div>
-              <div style="flex:1;min-width:90px;padding:6px 10px;background:#fff;border:1px solid #d0d5e8;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:2px">
+              <div data-idx="pp" style="flex:1;min-width:90px;padding:6px 10px;background:#fff;border:1px solid #d0d5e8;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:2px">
                 <span style="font-size:7.5px;font-weight:700;color:#5a6280;text-transform:uppercase;letter-spacing:.5px">Pp</span>
                 <span id="cepPrintPp" style="font-size:16px;font-weight:800;color:#0f1623">—</span>
                 <span style="font-size:7px;color:#9099b8">Performance Potencial</span>
               </div>
-              <div style="flex:1;min-width:90px;padding:6px 10px;background:#fff;border:1px solid #d0d5e8;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:2px">
+              <div data-idx="ppk" style="flex:1;min-width:90px;padding:6px 10px;background:#fff;border:1px solid #d0d5e8;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:2px">
                 <span style="font-size:7.5px;font-weight:700;color:#5a6280;text-transform:uppercase;letter-spacing:.5px">Ppk</span>
                 <span id="cepPrintPpk" style="font-size:16px;font-weight:800;color:#0f1623">—</span>
                 <span style="font-size:7px;color:#9099b8">Performance Real</span>
@@ -5127,7 +5127,8 @@ function updateStatsTable(st) {
     specType = S.specType;
   var R = [];
   var row = function(p, v, ref, interp, status) {
-    return '<tr><td>' + p + '</td><td class="mono">' + v + '</td><td class="ref">' + ref + '</td><td style="font-size:11px;color:var(--t1)">' + interp + '</td><td>' + status + '</td></tr>';
+    var ix = {Cp:'cp',Cpk:'cpk',CpU:'cpk',CpL:'cpk',Pp:'pp',Ppk:'ppk'}[p];
+    return '<tr' + (ix ? ' data-idx="' + ix + '"' : '') + '><td>' + p + '</td><td class="mono">' + v + '</td><td class="ref">' + ref + '</td><td style="font-size:11px;color:var(--t1)">' + interp + '</td><td>' + status + '</td></tr>';
   };
   var sec = function(lbl, printHide) { return '<tr class="sec-hd' + (printHide ? ' sec-hd-noprint' : '') + '"><td colspan="5">' + lbl + '</td></tr>'; };
 
@@ -6253,10 +6254,10 @@ function printAuditorReport(){
       '<td style="padding:4px 6px;text-align:center;font-family:monospace;font-size:8px">'+n+'</td>'+
       '<td style="padding:4px 6px;text-align:center;font-family:monospace;font-size:8px">'+(s.lsl!=null?_f(s.lsl,4):'—')+'</td>'+
       '<td style="padding:4px 6px;text-align:center;font-family:monospace;font-size:8px">'+(s.usl!=null?_f(s.usl,4):'—')+'</td>'+
-      '<td style="padding:4px 6px;text-align:center;font-family:monospace;font-size:8.5px">'+_f(st.Cp)+'</td>'+
-      '<td style="padding:4px 6px;text-align:center;font-family:monospace;font-size:8.5px;font-weight:700;background:'+cls.bg+';color:'+cls.color+'">'+_f(st.Cpk)+'</td>'+
-      '<td style="padding:4px 6px;text-align:center;font-family:monospace;font-size:8.5px">'+_f(st.Pp)+'</td>'+
-      '<td style="padding:4px 6px;text-align:center;font-family:monospace;font-size:8.5px">'+_f(st.Ppk)+'</td>'+
+      '<td data-idx="cp" style="padding:4px 6px;text-align:center;font-family:monospace;font-size:8.5px">'+_f(st.Cp)+'</td>'+
+      '<td data-idx="cpk" style="padding:4px 6px;text-align:center;font-family:monospace;font-size:8.5px;font-weight:700;background:'+cls.bg+';color:'+cls.color+'">'+_f(st.Cpk)+'</td>'+
+      '<td data-idx="pp" style="padding:4px 6px;text-align:center;font-family:monospace;font-size:8.5px">'+_f(st.Pp)+'</td>'+
+      '<td data-idx="ppk" style="padding:4px 6px;text-align:center;font-family:monospace;font-size:8.5px">'+_f(st.Ppk)+'</td>'+
       '<td style="padding:4px 6px;text-align:center;font-family:monospace;font-size:8px">'+(st.sw!=null?_f(st.sw):(st.s!=null?_f(st.s):'—'))+'</td>'+
       '<td style="padding:4px 6px;text-align:center;font-size:8px">'+(st.ppm!=null?Math.round(st.ppm).toLocaleString('pt-BR'):'—')+'</td>'+
       '<td style="padding:4px 6px;text-align:center;font-size:8px;color:'+(st.stable?'#1e7e34':'#b0281c')+'">'+stab+'</td>'+
@@ -6275,7 +6276,7 @@ function printAuditorReport(){
     'th:first-child,th:nth-child(2),th:nth-child(3){text-align:left}td{border-bottom:1px solid #dee2e6}'+
     'tr:last-child td{border-bottom:none}'+
     '.ft{margin-top:6px;border-top:1px solid #dee2e6;padding-top:4px;display:flex;justify-content:space-between;font-size:7px;color:#888}'+
-    '.ref{margin-top:5px;font-size:7px;color:#5a6280;line-height:1.6}</style></head><body>'+
+    '.ref{margin-top:5px;font-size:7px;color:#5a6280;line-height:1.6}'+_idxAuditorCss()+'</style></head><body>'+
     '<div class="hd"><div style="display:flex;align-items:flex-end;gap:10px">'+(logoSrc?'<img src="'+logoSrc+'" alt="Röchling Automotive" style="height:34px;width:auto;max-width:190px;object-fit:contain;display:block"/>':'')+'<div><div class="hd-l">📋 Relatório de Estudos de Capabilidade — CEP / SPC</div>'+
     '<div class="hd-sub">'+(company?company+' &nbsp;·&nbsp; ':'')+sel.length+' estudo(s) &nbsp;·&nbsp; AIAG MSA / ISO 22514 &nbsp;·&nbsp; '+now+'</div></div></div>'+
     '<div style="text-align:right;font-size:8px;color:#5a6280">Röchling Automotive<br>Estudo CP&amp;CPK — Pro</div></div>'+
@@ -6287,7 +6288,7 @@ function printAuditorReport(){
     '</div>'+
     '<table><thead><tr>'+
     '<th>PN / Código</th><th>Nome do Produto</th><th>Característica (Código)</th><th>N</th><th>LSL</th><th>USL</th>'+
-    '<th>Cp</th><th>Cpk</th><th>Pp</th><th>Ppk</th><th>σ̂</th><th>PPM est.</th><th>Estabilidade</th><th>Status</th>'+
+    '<th data-idx="cp">Cp</th><th data-idx="cpk">Cpk</th><th data-idx="pp">Pp</th><th data-idx="ppk">Ppk</th><th>σ̂</th><th>PPM est.</th><th>Estabilidade</th><th>Status</th>'+
     '</tr></thead><tbody>'+rows+'</tbody></table>'+
     '<div class="ref"><strong>Referências:</strong> Cp/Cpk=within (σ̂ via amplitudes R̄/S̄); Pp/Ppk=overall (σ global); PPM=estimado pela distribuição normal; Estável=sem violações no I-MR.</div>'+
     '<div class="ft"><span>Röchling · Estudo CP&amp;CPK — Pro · Padrão AIAG / ISO 22514</span><span>'+now+'</span></div>'+
@@ -7600,6 +7601,7 @@ async function buildPDF(pd) {
     { l: 'PPM Est.', v: st.ppm != null ? st.ppm.toFixed(1) : '—', c: capC(st.Cpk) },
     { l: 'Fora Esp.', v: String(st.oos), c: st.oos === 0 ? [5, 150, 105] : [220, 38, 38] }
   ];
+  kpis = kpis.filter(function(k){ return idxOn(k.l); });
   var bw = (W - M * 2) / kpis.length;
   kpis.forEach(function(k, i) {
     var x = M + i * bw + 0.4;
@@ -7628,6 +7630,7 @@ async function buildPDF(pd) {
     st.Cpk >= 1.67 ? '✔  PROCESSO CAPAZ — EXCELENTE  (Cpk = ' + fi(st.Cpk) + ' ≥ 1.67)' :
     st.Cpk >= 1.33 ? '⚠  PROCESSO ACEITÁVEL — MONITORAR  (Cpk = ' + fi(st.Cpk) + ' ∈ [1.33, 1.67))' :
     '✖  PROCESSO NÃO CAPAZ — AÇÃO IMEDIATA  (Cpk = ' + fi(st.Cpk) + ' < 1.33)';
+  if (!idxOn('Cpk')) statusText = statusText.replace(/\s*\(Cpk.*$/, '');
   var sbg = st.Cpk == null ? [245, 246, 252] : st.Cpk >= 1.67 ? [237, 252, 242] : st.Cpk >= 1.33 ? [255, 250, 235] : [254, 240, 240];
   doc.setFillColor.apply(doc, sbg);
   doc.roundedRect(M, y, W - M * 2, 9, 1.5, 1.5, 'F');
@@ -7683,6 +7686,8 @@ async function buildPDF(pd) {
     ['Normalidade', st.normOK ? 'OK (sk<0.5, ku<1)' : 'Verificar', 'Fora Controle', String(st.ooc)],
     ['Estabilidade', st.stable ? 'Estável' : 'Instável', 'Tipo Estudo', pd.specType === 'bilateral' ? 'Bilateral' : pd.specType === 'usl-only' ? 'Unilat. Sup.' : 'Unilat. Inf.']
   ];
+  var rightCol = rows.map(function(r){ return [r[2], r[3]]; }).filter(function(c){ return idxOn(c[0]); });
+  rows = rows.map(function(r, i){ return [r[0], r[1]].concat(rightCol[i] || ['', '']); });
   var tc = (W - M * 2) / 4;
   var rh = 4.5;
 
@@ -11305,5 +11310,72 @@ window.clearBrandingLogo = function() {
 })();
 </script>
 
+
+<style>
+#idxDlg{border:0;border-radius:10px;padding:18px 20px;width:min(320px,90vw);background:#fff;color:#0f1623;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+#idxDlg::backdrop{background:rgba(15,22,35,.55)}
+#idxDlg h3{margin:0 0 10px;font-size:14px}
+#idxDlg label{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:13px;cursor:pointer}
+#idxDlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#idxDlg button{padding:7px 14px;border-radius:6px;border:1px solid #c9d4ee;background:#fff;color:#0f1623;cursor:pointer}
+#idxDlg button[value=ok]{background:#1565C0;border-color:#1565C0;color:#fff}
+@media print{
+  body.noi-cp [data-idx~="cp"],body.noi-cp #kCp,
+  body.noi-cpk [data-idx~="cpk"],body.noi-cpk #kCpk,body.noi-cpk #banDesc,body.noi-cpk #banMetrics .bm:first-child,
+  body.noi-pp [data-idx~="pp"],body.noi-pp #kPp,
+  body.noi-ppk [data-idx~="ppk"],body.noi-ppk #kPpk{display:none !important}
+  body.noi-any #kpiStrip{display:flex !important}
+  body.noi-any #kpiStrip>.kpi{flex:1}
+  #idxDlg{display:none !important}
+}
+</style>
+<dialog id="idxDlg">
+  <form method="dialog">
+    <h3>Quais índices imprimir?</h3>
+    <label><input type="checkbox" value="cp"> Cp (capabilidade potencial)</label>
+    <label><input type="checkbox" value="cpk"> Cpk (capabilidade real)</label>
+    <label><input type="checkbox" value="pp"> Pp (performance potencial)</label>
+    <label><input type="checkbox" value="ppk"> Ppk (performance real)</label>
+    <div class="acts"><button value="cancel">Cancelar</button><button value="ok">Continuar</button></div>
+  </form>
+</dialog>
+<script>
+/* Escolha dos índices (Cp, Cpk, Pp, Ppk) na impressão e no PDF */
+var IDX = {cp:true, cpk:true, pp:true, ppk:true};
+try { Object.assign(IDX, JSON.parse(localStorage.getItem('printIdx') || '{}')); } catch (e) {}
+function idxOn(label){
+  var k = {Cp:'cp',Cpk:'cpk',CpU:'cpk',CpL:'cpk',Pp:'pp',Ppk:'ppk'}[label];
+  return !k || IDX[k];
+}
+function _idxApply(){
+  Object.keys(IDX).forEach(function(k){ document.body.classList.toggle('noi-' + k, !IDX[k]); });
+  document.body.classList.toggle('noi-any', Object.keys(IDX).some(function(k){ return !IDX[k]; }));
+}
+function _idxAuditorCss(){
+  var css = Object.keys(IDX).filter(function(k){ return !IDX[k]; })
+    .map(function(k){ return '[data-idx="' + k + '"]{display:none}'; }).join('');
+  return css + (IDX.cpk ? '' : '.sum{display:none}');
+}
+_idxApply();
+['printReport','printCEPChart','printCapabilityStudy','printAuditorReport','exportPDF','exportStudyPDFById'].forEach(function(name){
+  var original = window[name];
+  window[name] = function(){
+    var args = arguments, dlg = document.getElementById('idxDlg');
+    var boxes = dlg.querySelectorAll('input');
+    boxes.forEach(function(b){ b.checked = IDX[b.value]; });
+    dlg.querySelector('form').onsubmit = function(ev){
+      ev.preventDefault();
+      var ok = ev.submitter && ev.submitter.value === 'ok';
+      dlg.close();
+      if (!ok) return;
+      boxes.forEach(function(b){ IDX[b.value] = b.checked; });
+      try { localStorage.setItem('printIdx', JSON.stringify(IDX)); } catch (e) {}
+      _idxApply();
+      original.apply(window, args);
+    };
+    dlg.showModal();
+  };
+});
+</script>
 </body>
 </html>
